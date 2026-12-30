@@ -179,7 +179,7 @@ pub fn next(xml: *Xml) Token {
             },
             .tag_close_name => switch (byte) {
                 ' ', '\t', '\r', '\n' => return xml.emit(.tag_close_b, .{
-                    .tag = .tag_open,
+                    .tag = .tag_close,
                     .bytes = xml.bytes[tok_start..xml.index],
                 }),
                 '>' => return xml.emit(.body, .{
@@ -425,6 +425,9 @@ pub fn main(init: std.process.Init) !void {
     const io = init.io;
     const arena = init.arena.allocator();
     const args = try init.minimal.args.toSlice(arena);
+    if (args.len < 2) {
+        return error.MissingInputFile;
+    }
     const input_file = args[1];
     var xml: Xml = .{ .bytes = try std.Io.Dir.cwd().readFileAlloc(io, input_file, arena, .unlimited) };
     var buffer: [2000]u8 = undefined;
@@ -439,6 +442,6 @@ fn printTokens(xml: *Xml, w: *std.Io.Writer) !void {
     while (true) {
         const token = xml.next();
         try w.print("{s}: {s}\n", .{ @tagName(token.tag), token.bytes });
-        if (token.tag == .eof) break;
+        if (token.tag == .eof or token.tag == .invalid) break;
     }
 }
